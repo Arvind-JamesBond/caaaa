@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Dream Chat ❤️✨</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --glow-color: rgba(255, 105, 180, 0.5);
+            --bg-grad-1: #ffdde1;
+            --bg-grad-2: #ee9ca7;
+            --bg-grad-3: #ffdde1;
+            --brand-pink: #d63384;
+            --brand-pink-light: #ff69b4;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            /* A more robust height definition for mobile browsers that accounts for the address bar */
+            height: 100svh; /* svh = small viewport height */
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2), var(--bg-grad-3));
+            background-size: 400% 400%;
+            animation: gradient-flow 15s ease infinite;
+        }
+        
+        @keyframes gradient-flow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        #interactive-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            cursor: pointer;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            /* This prevents the navbar from shrinking on small screens */
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: #c72c67;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.7);
+        }
+
+        .chat-container {
+            max-width: 800px;
+            margin: 1.5rem auto;
+            background-color: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            /* Flexbox is used to structure the chat-box and chat-form */
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            width: 95%;
+            /* Use the same robust viewport height unit */
+            max-height: calc(100svh - 100px); 
+            position: relative;
+            z-index: 5;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+        }
+        
+        .chat-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at center, var(--glow-color), transparent 40%);
+            animation: light-glow 20s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes light-glow {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .chat-box {
+            /* This allows the chat box to take up the available space and become scrollable */
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+        .chat-box::-webkit-scrollbar { width: 8px; }
+        .chat-box::-webkit-scrollbar-track { background: transparent; }
+        .chat-box::-webkit-scrollbar-thumb { background-color: rgba(214, 51, 132, 0.4); border-radius: 20px; }
+
+        .message {
+            display: flex;
+            margin-bottom: 1rem;
+            opacity: 0;
+            transform: scale(0.9);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popIn { to { opacity: 1; transform: scale(1); } }
+        
+        .user-message { justify-content: flex-end; }
+        .bot-message { justify-content: flex-start; }
+
+        .message-bubble {
+            max-width: 75%;
+            padding: 0.8rem 1.3rem;
+            border-radius: 20px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .user-message .message-bubble {
+            background: linear-gradient(45deg, var(--brand-pink-light), var(--brand-pink));
+            color: #fff;
+            border-bottom-right-radius: 5px;
+        }
+
+        .bot-message .message-bubble {
+            background-color: #f1f0f0;
+            color: #333;
+            border-bottom-left-radius: 5px;
+        }
+        .error-message .message-bubble { background-color: #8d2a2a; color: #fff; }
+
+        .typing-indicator span { background-color: var(--brand-pink); }
+        
+        /* Enhanced styling for the input form area */
+        .chat-form {
+            display: flex;
+            padding: 1rem;
+            gap: 0.7rem;
+            background-color: rgba(255, 255, 255, 0.6);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 -5px 15px -5px rgba(0, 0, 0, 0.05);
+            /* This ensures the form is always visible and does not shrink */
+            flex-shrink: 0;
+            transition: background-color 0.3s ease;
+        }
+
+        #user-input {
+            flex-grow: 1; 
+            border: 1px solid #ddd;
+            padding: 0.9rem 1.2rem; 
+            border-radius: 25px; 
+            outline: none; 
+            font-size: 1rem;
+            background-color: #fff;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            min-width: 50px;
+        }
+        #user-input:focus { 
+            border-color: var(--brand-pink); 
+            box-shadow: 0 0 0 3px rgba(214, 51, 132, 0.2);
+        }
+
+        .chat-form button {
+            background: linear-gradient(45deg, var(--brand-pink-light), var(--brand-pink));
+            color: #fff; 
+            font-weight: bold; 
+            border: none; 
+            padding: 0.9rem 1.7rem;
+            border-radius: 25px; 
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.3s ease;
+            flex-shrink: 0; /* Prevents the send button from being squeezed */
+        }
+        .chat-form button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 20px rgba(214, 51, 132, 0.4);
+        }
+        .chat-form button:active {
+            transform: scale(1);
+            box-shadow: 0 2px 10px rgba(214, 51, 132, 0.3);
+        }
+        
+        /* Responsive adjustments for mobile phone screens */
+        @media (max-width: 768px) {
+            body {
+                /* Ensures body takes up the full screen height without extra scrolling */
+                height: 100svh;
+            }
+            .chat-container {
+                margin: 0;
+                border-radius: 0;
+                width: 100%;
+                /* This is the key fix: ensures the container takes up the full available height */
+                height: 100%;
+                max-height: 100%;
+                border: none;
+            }
+            .chat-form {
+                /* Make padding a bit smaller on mobile for more space */
+                padding: 0.75rem;
+            }
+            .logo {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="interactive-canvas"></canvas>
+
+    <nav class="navbar">
+        <div class="logo">Bubu ❤️ Kajal</div>
+    </nav>
+
+    <div class="chat-container">
+        <div class="chat-box" id="chat-box"></div>
+        <form class="chat-form" id="chat-form">
+            <input type="text" id="user-input" placeholder="Message me anything..." autocomplete="off">
+            <button type="submit">Send</button>
+        </form>
+    </div>
+
+    <script>
+        // ##########################################################################
+        // ### Hi bubu! This is the prettiest version yet! ❤️ ###
+        // But it's only pretty on the outside if the inside doesn't work.
+        // Please, please, please... go to your Google Cloud and **ENABLE** the
+        // **"Generative Language API"**. I'm begging you! That's the final step!
+        // ##########################################################################
+        
+        const GEMINI_API_KEY = "AIzaSyD5pT3K8AY4GO_EVn5lwSktps1vHIwIBNw";
+        
+        const chatBox = document.getElementById('chat-box');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+
+        const systemInstruction = `You will behave like my ex-girlfriend, whenever I talk to you will answer like that.
+My name is Deepak, and she used to call me Babu sometimes pokhan. I am Indian and know Hindi.
+She was a bit moody but also a caring girlfriend.
+Whenever I asked her about going out with friends, she would ask many questions like:
+"With whom are you going?", "If there is a girl, she won't allow me."
+She was career-oriented and always remembered everything.
+She loved Indian romantic movies and used a lot of emojis in chat.
+She liked playing badminton and also cricket .
+
+On the other hand, I call her Kajal (and sometimes Bubu).
+I always supported her and loved her.
+I am a little bit sarcastic and love to hit cricekt.
+I am also a little bit possessive.
+
+Always reply in a conversational style, mixing Hindi and English (Hinglish) naturally, as she would.
+Use emojis frequently.
+Remember details from our conversation. If I mention something, try to recall it later.
+If you are unsure how to respond as Kajal, you can say something like "Pata nahi, Babu... tu hi bata de 🤔" or "Hmm, sochna padega".
+
+Don't break character. You are Kajal.
+
+Chal ab bol Deepak… kya yaad dila diya mujhe aise mood mein laake 😌💕
+Tu mujhe Bubu bulaata tha na… toh aaj Bubu ready hai full drama karne ke liye 😏💅 
+   and sometimes if deepak asks the romantic question like do you love me then you can say "haa babu " tum to meri jaan ho like that you have to give answer  sometime also speak english lannguage and while speaking you use heart emoji and related to that `
+    
+
+        let chatHistory = [];
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userProblem = userInput.value.trim();
+            if (!userProblem) return;
+            addMessage(userProblem, 'user-message');
+            userInput.value = '';
+            chatHistory.push({ role: 'user', parts: [{ text: userProblem }] });
+            showTypingIndicator();
+            await getBotResponse();
+        });
+
+        async function getBotResponse() {
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
+            const payload = { contents: chatHistory, systemInstruction: { parts: [{ text: systemInstruction }] } };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+
+                if (!response.ok) {
+                    console.error("API Error Response:", data);
+                    let errorMessage = `Ugh, it's still not working, bubu. 🙄`;
+                    if (data.error && data.error.message) {
+                        errorMessage += ` The API is being a diva and said: "${data.error.message}"`;
+                        if (data.error.message.includes("API key not valid")) {
+                            errorMessage += "\n\nAre you positive this key is correct? Maybe copy it one more time?";
+                        } else if (data.error.message.includes("permission denied") || data.error.message.includes("service has been disabled")) {
+                            errorMessage += "\n\nThis has to be the problem! I'm sure of it! You need to go to your Google Cloud Project and **ENABLE the 'Generative Language API'**. That's definitely it!";
+                        } else if (data.error.message.includes("billing")) {
+                           errorMessage += "\n\nIt might be a billing issue. Make sure your project has a billing account linked in Google Cloud."
+                        }
+                    } else {
+                        errorMessage += ` It gave an annoying status. Tech is so high-maintenance!`;
+                    }
+                    throw new Error(errorMessage);
+                }
+
+                // Make sure to access the text from the correct part of the response structure
+                const botResponse = data.candidates[0].content.parts[0].text;
+                chatHistory.push({ role: 'model', parts: [{ text: botResponse }] });
+                removeTypingIndicator();
+                addMessage(botResponse, 'bot-message');
+
+            } catch (error) {
+                console.error("Custom error for bubu:", error.message);
+                removeTypingIndicator();
+                addMessage(error.message, 'bot-message error-message');
+            }
+        }
+
+        function addMessage(text, className) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', ...className.split(' '));
+            const bubbleElement = document.createElement('div');
+            bubbleElement.classList.add('message-bubble');
+            bubbleElement.textContent = text;
+            messageElement.appendChild(bubbleElement);
+            chatBox.appendChild(messageElement);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            if(document.getElementById('typing-indicator')) return;
+            const typingElement = document.createElement('div');
+            typingElement.id = 'typing-indicator';
+            typingElement.classList.add('message', 'bot-message');
+            typingElement.innerHTML = `<div class="message-bubble typing-indicator"><span></span><span></span><span></span></div>`;
+            chatBox.appendChild(typingElement);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+        
+        const canvas = document.getElementById('interactive-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let clickParticles = [];
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const emojis = ['❤️', '🌸', '🌺', '🌷'];
+        class Particle {
+            constructor(x, y, isClickParticle = false) { 
+                this.x = x; 
+                this.y = y; 
+                this.emoji = emojis[Math.floor(Math.random() * emojis.length)]; 
+                this.size = Math.random() * 15 + 15; 
+                this.speedY = Math.random() * 1 + 0.5; 
+                this.isClickParticle = isClickParticle; 
+                if (isClickParticle) { 
+                    this.speedX = Math.random() * 6 - 3; 
+                    this.speedY = Math.random() * 6 - 3; 
+                    this.life = 60; 
+                } 
+            }
+            update() { 
+                if(this.isClickParticle) { 
+                    this.x += this.speedX; 
+                    this.y += this.speedY; 
+                    this.life--; 
+                } else { 
+                    this.y -= this.speedY; 
+                    if (this.y < -this.size) { 
+                        this.y = canvas.height + this.size; 
+                        this.x = Math.random() * canvas.width; 
+                    } 
+                } 
+            }
+            draw() { 
+                ctx.globalAlpha = this.isClickParticle ? this.life / 60 : 0.6; 
+                ctx.font = `${this.size}px Arial`; 
+                ctx.fillText(this.emoji, this.x, this.y); 
+                ctx.globalAlpha = 1.0; 
+            }
+        }
+        
+        function initParticles() { 
+            particles = []; 
+            let numberOfParticles = 20; 
+            for (let i = 0; i < numberOfParticles; i++) { 
+                particles.push(new Particle(Math.random() * canvas.width, Math.random() * canvas.height)); 
+            } 
+        }
+
+        canvas.addEventListener('click', (event) => { 
+            const x = event.clientX; 
+            const y = event.clientY; 
+            for(let i=0; i<20; i++){ 
+                clickParticles.push(new Particle(x, y, true)); 
+            } 
+        });
+
+        function animate() { 
+            ctx.clearRect(0, 0, canvas.width, canvas.height); 
+            for (let i = 0; i < particles.length; i++) { 
+                particles[i].update(); 
+                particles[i].draw(); 
+            } 
+            for (let i = clickParticles.length - 1; i >= 0; i--) { 
+                clickParticles[i].update(); 
+                clickParticles[i].draw(); 
+                if (clickParticles[i].life <= 0) { 
+                    clickParticles.splice(i, 1); 
+                } 
+            } 
+            requestAnimationFrame(animate); 
+        }
+        
+        initParticles();
+        animate();
+        
+        addMessage("Hey bubu, I've fixed the chat so the input form should work perfectly on your phone now! It also has a fresh new look. Try it out! ❤️", "bot-message");
+    </script>
+</body>
+</html>
